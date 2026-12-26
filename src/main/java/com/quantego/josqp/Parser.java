@@ -295,7 +295,7 @@ public class Parser {
 
 	private static void parseCol(int[] shape, Map<String, Integer> rows, Map<String, Integer> cols,
 								 RcvMat Arcv, List<Double> l, List<Double> u, List<Double> q,
-								 String objName, String[] tokens, double sign) {
+								 String objName, String[] tokens) {
 		String colName = removeSpecialChars(tokens[1]);
 		int colN, rowN;
 		if (!cols.containsKey(colName)) {
@@ -315,7 +315,7 @@ public class Parser {
 			if (!rowName.equals(objName)) {
 				Arcv.addEntry(rows.get(rowName), colIndex, Double.parseDouble(tokens[i+1]));
 			} else {
-				q.set(colIndex, sign*Double.parseDouble(tokens[i+1]));
+				q.set(colIndex, Double.parseDouble(tokens[i+1]));
 			}
 		}
 	}
@@ -400,6 +400,10 @@ public class Parser {
 	 * This function reads the content of a QPS file and constructs
 	 * the problem that is described therein.
 	 *
+	 * <p>The solver only minimizes, so a maximization problem is returned with its whole objective
+	 * negated (linear, quadratic and offset). Negate the solver's objective value to recover the
+	 * value of the original problem.
+	 *
 	 * @param  filename  The absolute path to a QPS-formatted file
 	 * @return      An instance of the Parser class representing the
 	 *              problem described in the input file
@@ -440,7 +444,7 @@ public class Parser {
 										parseRow(shape, rows, l, u, rowSense, tokens);
 									break;
 								case COLUMNS:
-									parseCol(shape, rows, cols, Arcv, l, u, q, objname, tokens, maximize?-1.:1.);
+									parseCol(shape, rows, cols, Arcv, l, u, q, objname, tokens);
 									break;
 								case RHS:
 									parseRhs(rows, rowSense, l, u, objname, offset, tokens);
@@ -523,10 +527,18 @@ public class Parser {
 		Pcsc = CSCMatrix.triplet_to_csc(cols.size(), cols.size(), Prcv.nnz, Prcv.rows, Prcv.cols, Prcv.vals, null);
 		if (offset.size() == 0)
 			offset.add(0.0);
-		return new Parser(Utils.toDoubleArray(q),
+		double[] linear = Utils.toDoubleArray(q);
+		double constant = offset.get(0);
+		if (maximize) {
+			// Maximizing f is minimizing -f, which negates every part of the objective.
+			for (int i = 0; i < linear.length; i++) linear[i] = -linear[i];
+			for (int i = 0; i < Pcsc.Ax.length; i++) Pcsc.Ax[i] = -Pcsc.Ax[i];
+			constant = -constant;
+		}
+		return new Parser(linear,
 				Pcsc.Ax, Pcsc.Ap, Pcsc.Ai,
 				Acsc.Ax, Acsc.Ap, Acsc.Ai,
-				Utils.toDoubleArray(l), Utils.toDoubleArray(u), offset.get(0));
+				Utils.toDoubleArray(l), Utils.toDoubleArray(u), constant);
 	}
 
 	/**

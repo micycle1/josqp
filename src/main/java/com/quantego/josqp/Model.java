@@ -434,7 +434,7 @@ public class Model {
          * EQ: Ax == b
          * GEQ: Ax >= b
          * LEQ: Ax <= b
-         * NEQ: Ax != b
+         * NEQ: Ax != b, not supported because it is not convex; using it throws an exception
          */
         public static enum Type {
             EQ, GEQ, LEQ, NEQ
@@ -586,6 +586,8 @@ public class Model {
     DoubleList _ub;
     DoubleList _lb;
     DoubleList _q;
+    /** Marks a row with two independent bounds in _type, which otherwise holds Constraint.Type ordinals. */
+    private static final int RANGE_ROW = -1;
     IntList _type;
     DoubleList _rhs;
     Map<Integer, String> _varNames;
@@ -659,18 +661,26 @@ public class Model {
      */
     public int addCtr(Constraint.Type type, double rhs) {
         if (type == null) throw new IllegalArgumentException("Missing constraint type.");
+        checkSupported(type);
         checkRhs(type, rhs);
-        switch (type) {
-            case EQ: _lb.add(rhs); _ub.add(rhs); break;
-            case LEQ:  _lb.add(-OSQP.OSQP_INFTY); _ub.add(rhs); break;
-            case GEQ:  _lb.add(rhs); _ub.add(OSQP.OSQP_INFTY);break;
-            case NEQ:  _lb.add(-OSQP.OSQP_INFTY); _ub.add(OSQP.OSQP_INFTY); break;
-        }
+        double lower = type == Constraint.Type.LEQ ? -OSQP.OSQP_INFTY : rhs;
+        double upper = type == Constraint.Type.GEQ ? OSQP.OSQP_INFTY : rhs;
+        return addRow(type.ordinal(), rhs, lower, upper);
+    }
+
+    private int addRow(int type, double rhs, double lower, double upper) {
+        _lb.add(lower);
+        _ub.add(upper);
         _rr.add(_nRows);
         _rhs.add(rhs);
-        _type.add(type.ordinal());
+        _type.add(type);
         _newRows = true;
         return _nRows++;
+    }
+
+    private static void checkSupported(Constraint.Type type) {
+        if (type == Constraint.Type.NEQ)
+            throw new IllegalArgumentException("NEQ constraints are not supported: Ax != b is not convex.");
     }
 
     /**
@@ -680,6 +690,7 @@ public class Model {
      */
     public void setType(int ctr, Constraint.Type type) {
         if (type == null) throw new IllegalArgumentException("Missing constraint type.");
+        checkSupported(type);
         if (ctr < 0 || ctr>=_nRows) throw new IllegalArgumentException(String.format("Constraint %d is unknown.",ctr));
         if (type.ordinal()==_type.get(ctr)) return;
         double rhs = _rhs.get(ctr);
@@ -688,26 +699,28 @@ public class Model {
             case EQ: _lb.set(ctr,rhs); _ub.set(ctr,rhs); break;
             case LEQ:  _lb.set(ctr,-OSQP.OSQP_INFTY); _ub.set(ctr,rhs); break;
             case GEQ:  _lb.set(ctr,rhs); _ub.set(ctr,OSQP.OSQP_INFTY);break;
-            case NEQ:  _lb.set(ctr,-OSQP.OSQP_INFTY); _ub.set(ctr,OSQP.OSQP_INFTY); break;
         }
         _type.set(ctr, type.ordinal());
         _newL = true; _newU = true;
     }
 
     /**
-     * Set the right-hand side of the constraint at the given index.
+     * Set the right-hand side of the constraint at the given index. Rows added with
+     * {@link #addConstraintRow} have two bounds instead; change those with {@link #setConstraintBounds}.
      * @param ctr index of the constraint
      * @param value right-hand side
      */
     public void setRhs(int ctr, double value) {
         if (ctr < 0 || ctr>=_nRows) throw new IllegalArgumentException(String.format("Constraint %d is unknown.",ctr));
+        if (_type.get(ctr) == RANGE_ROW)
+            throw new IllegalArgumentException(String.format(
+                    "Constraint %d has two bounds and no right-hand side. Use setConstraintBounds.",ctr));
         checkRhs(Constraint.Type.values()[_type.get(ctr)], value);
         if (value==_rhs.get(ctr)) return;
         switch (Constraint.Type.values()[_type.get(ctr)]) {
             case EQ: _lb.set(ctr,value); _ub.set(ctr,value); _newL = true; _newU = true; break;
             case LEQ:  _lb.set(ctr,-OSQP.OSQP_INFTY); _ub.set(ctr,value); _newU=true; break;
             case GEQ:  _lb.set(ctr,value); _ub.set(ctr,OSQP.OSQP_INFTY); _newL=true; break;
-            case NEQ:  _lb.set(ctr,-OSQP.OSQP_INFTY); _ub.set(ctr,OSQP.OSQP_INFTY); break;
         }
         _rhs.set(ctr, value);
         _newL = true; _newU = true;
@@ -899,9 +912,7 @@ public class Model {
         if (Double.isNaN(lower) || Double.isNaN(upper) || lower > upper
                 || lower == Double.POSITIVE_INFINITY || upper == Double.NEGATIVE_INFINITY)
             throw new IllegalArgumentException("Lower bound must not exceed the upper bound.");
-        int ctr = addCtr(Constraint.Type.NEQ, 0.0);
-        _lb.set(ctr, lower);
-        _ub.set(ctr, upper);
+        int ctr = addRow(RANGE_ROW, 0.0, lower, upper);
         for (int k = 0; k < indices.length; k++) {
             _A.set(ctr, indices[k], coefficients[k]);
         }

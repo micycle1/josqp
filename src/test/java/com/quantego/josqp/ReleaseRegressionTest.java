@@ -158,4 +158,16 @@ class ReleaseRegressionTest {
         assertEquals(Math.max(Math.max(info.pri_res,info.dua_res),Math.abs(info.duality_gap)),
                 info.rel_kkt_error, 1e-15);
     }
+    @Test void notEqualConstraintsAreRejected() {
+        Model m = quadratic();
+        assertThrows(IllegalArgumentException.class, () -> m.addCtr(Model.Constraint.Type.NEQ, 1));
+        int row = m.addCtr(Model.Constraint.Type.LEQ, 0.5); m.setLhs(row, 0, 1);
+        assertThrows(IllegalArgumentException.class, () -> m.setType(row, Model.Constraint.Type.NEQ));
+        optimum(m, 0.5, -3);
+    }
+    @Test void settingTheRhsOfATwoSidedRowKeepsItsBounds() {
+        Model m = quadratic(); int row = m.addConstraintRow(new int[]{0}, new double[]{1}, 0, 0.5);
+        assertThrows(IllegalArgumentException.class, () -> m.setRhs(row, 0.25));
+        optimum(m, 0.5, -3);
+    }
 }

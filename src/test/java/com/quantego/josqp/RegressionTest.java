@@ -172,4 +172,21 @@ public class RegressionTest {
             assertEquals(OSQP.Status.SOLVED, q.solve());
         }
     }
+
+    /** max 4x - x^2 + 5 has its optimum 9 at x = 2; the solver minimizes the negated objective. */
+    @Test public void maximizationNegatesTheWholeObjective() throws Exception {
+        Path file = Files.createTempFile("josqp-max-", ".qps");
+        try {
+            String text = "NAME max\nOBJSENSE\n MAX\nROWS\n N obj\nCOLUMNS\n x obj 4\n"
+                    + "RHS\n rhs obj -5\nQUADOBJ\n x x -2\nENDATA\n";
+            Files.write(file, text.getBytes(StandardCharsets.UTF_8));
+            OSQP.Settings s = new OSQP.Settings();
+            s.verbose = false;
+            s.eps_abs = s.eps_rel = 1e-8;
+            OSQP q = new OSQP(Parser.readQmps(file.toString()).getData(), s);
+            assertEquals(OSQP.Status.SOLVED, q.solve());
+            assertEquals(2, q.getPrimalSolution()[0], 1e-6);
+            assertEquals(-9, q.getObjectiveValue(), 1e-6);
+        } finally { Files.deleteIfExists(file); }
+    }
 }
