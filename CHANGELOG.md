@@ -15,7 +15,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 - Convert unordered triplets to CSC in `O(nz log nz)` instead of quadratic time per column.
 - `CSCMatrix.toString()` prints matrices above 10,000 cells as a bounded list of entries.
 - Scale matrices and compute row and column norms in fewer passes; results are bit-identical.
-- Read MPS/QPS files without regular expressions.
+- Read MPS/QPS files without regular expressions or boxed bound and cost vectors.
 
 ### Added
 
