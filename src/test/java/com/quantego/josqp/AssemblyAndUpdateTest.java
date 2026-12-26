@@ -152,6 +152,8 @@ public class AssemblyAndUpdateTest {
         model.setLb(0, 0);
         model.setUb(0, 5);
         model.setConstraintBounds(2, -OSQP.OSQP_INFTY, 2);
+        model.setSense(true);
+        model.setSense(false);
         assertFalse(model._newA || model._newP || model._newQ || model._newL || model._newU || model._newSense);
         assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
         assertSame(solver, model._solver);

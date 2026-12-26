@@ -804,8 +804,9 @@ public class Model {
      * @param maximize true if problem is a maximization problem
      */
     public void setSense(boolean maximize) {
-        if (_maximize != maximize) _newSense = true;
         _maximize = maximize;
+        // Compare with what the solver was built for, so switching back and forth costs nothing.
+        _newSense = _solver != null && _maximize != _solverMaximize;
     }
 
     /**

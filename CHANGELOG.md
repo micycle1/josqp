@@ -18,6 +18,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 - Read MPS/QPS files without regular expressions or boxed bound and cost vectors.
 - `Model` setters ignore assignments of the value already stored, so rewriting unchanged
   coefficients no longer rescales and refactorizes.
+- Switching the objective sense back and forth no longer rebuilds the solver.
 
 ### Added
 
