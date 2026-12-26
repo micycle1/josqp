@@ -1,6 +1,5 @@
 package com.quantego.josqp;
 
-import java.lang.reflect.Array;
 import java.util.Arrays;
 
 public class CSCMatrix {
@@ -74,63 +73,50 @@ public class CSCMatrix {
 		  return C;     /* success; free w and return C */
 	}
 	
+	/** Columns up to this length are insertion sorted, which is fastest for typical sparse columns. */
+	private static final int INSERTION_SORT_LIMIT = 32;
+
+	/**
+	 * Converts triplets in any order to CSC with sorted row indices. Duplicates are kept in
+	 * insertion order.
+	 */
 	public static CSCMatrix triplet_to_csc(int m, int n, int nz, int[] Ti, int[] Tj, double[] Tx, int[] TtoC) {
-		int c, k, i, iChk;
 		CSCMatrix C = new CSCMatrix(m,n,nz,Tx!=null,false);
-		int[] Cp = C.Ap;
-		int[] Ci = C.Ai;
-		double[] Cx = C.Ax;
-		int[] w = new int[n];
-		int ioRCap = 1, iooRcvSize = 0;
-		int[] ioR = new int[ioRCap];
-		int[] ioC = new int[nz];
-		int[] CpAux;
+		int[] next = new int[n];
+		for (int k = 0; k < nz; k++) next[Tj[k]]++;
+		csc_cumsum(C.Ap, next, n);
 
-		// determining the column pointers
-		for (k = 0; k < nz; k++) w[Tj[k]]++;  /* column counts */
-		csc_cumsum(Cp, w, n);                 /* column pointers */
-
-		// sorting (index of order) based on column
-		CpAux = Arrays.copyOf(Cp, n + 1);
-		for (k = 0; k < nz; k++) {
-			ioC[CpAux[Tj[k]]++] = k;
-		}
-		// determining the row indices
-		for (k = 0; k < nz; k++) {
-			if (k == 0 || Tj[ioC[k]] != Tj[ioC[k-1]]) { // if colum number is changed (assuming the RCV data is already sorted based on the column number
-				if (ioRCap < Cp[Tj[ioC[k]] + 1] - Cp[Tj[ioC[k]]]) {
-					ioRCap = 2 * (Cp[Tj[ioC[k]] + 1] - Cp[Tj[ioC[k]]]);
-					ioR = new int[ioRCap];
-				} else {
-					Arrays.fill(ioR, 0);
+		// Triplet indices grouped by column, in insertion order within each column
+		int[] order = new int[nz];
+		for (int k = 0; k < nz; k++) order[next[Tj[k]]++] = k;
+		long[] keys = null;
+		for (int j = 0; j < n; j++) {
+			int start = C.Ap[j], length = C.Ap[j + 1] - start;
+			if (length <= INSERTION_SORT_LIMIT) {
+				for (int p = start + 1; p < start + length; p++) {
+					int k = order[p], row = Ti[k], q = p - 1;
+					for (; q >= start && Ti[order[q]] > row; q--) order[q + 1] = order[q];
+					order[q + 1] = k;
 				}
-				iooRcvSize = Cp[Tj[ioC[k]] + 1] - Cp[Tj[ioC[k]]];
-				// sorting based on the row number (for each column)
-				for (i = 1; i < iooRcvSize; i++) {
-					iChk = i - 1;
-					while (iChk != -1 && Ti[ioC[k + ioR[iChk]]] > Ti[ioC[k + i]]) {
-						ioR[iChk + 1] = ioR[iChk];
-						iChk--;
-					}
-					ioR[iChk + 1] = i;
+			} else {
+				// Row in the high half, triplet index in the low half: ties keep insertion order
+				if (keys == null || keys.length < length) keys = new long[length];
+				for (int p = 0; p < length; p++) {
+					int k = order[start + p];
+					keys[p] = (long) Ti[k] << 32 | k;
 				}
-				for (i = 0; i < iooRcvSize; i++) {
-					//Ci[k + i] = Ti[k + ioR[i]];
-					Ci[k + i] = Ti[ioC[k + ioR[i]]];
-					if (TtoC != null) TtoC[ioC[k + ioR[i]]] = k + i;
-					if (Cx != null) {
-						Cx[k + i] = Tx[ioC[k + ioR[i]]];
-					}
-				}
+				Arrays.sort(keys, 0, length);
+				for (int p = 0; p < length; p++) order[start + p] = (int) keys[p];
 			}
-			//Ci[p = w[Tj[k]]++] = Ti[k];         /* A(i,j) is the pth entry in C */
-		  //if (Cx!=null) {
-		  //  Cx[p] = Tx[k];
-			//	if (TtoC != null) TtoC[k] = p;  // Assign vector of indices
-			//}
+		}
+		for (int p = 0; p < nz; p++) {
+			int k = order[p];
+			C.Ai[p] = Ti[k];
+			if (Tx != null) C.Ax[p] = Tx[k];
+			if (TtoC != null) TtoC[k] = p;
 		}
 		C.nz = nz;
-		return C;     /* success; free w and return C */
+		return C;
 	}
 	
 	public static CSCMatrix triplet_to_csr(CSCMatrix T, int[] TtoC) {

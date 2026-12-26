@@ -10,6 +10,10 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 
 ## [Unreleased]
 
+### Changed
+
+- Convert unordered triplets to CSC in `O(nz log nz)` instead of quadratic time per column.
+
 ### Added
 
 - Automatically create a GitHub release after successful Central publication,
