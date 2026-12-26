@@ -82,6 +82,14 @@ public class AssemblyAndUpdateTest {
         assertArrayEquals(cols, fusedCols);
     }
 
+    @Test
+    public void tokenizerMatchesRegularExpressionSplit() {
+        for (String line : new String[]{"", "ROWS", " N  obj", "\tx1\tr1  2.5 ", "RHS  ", "a b c d e f g h i j",
+                "    x  a 1 b 2 c 3 d 4 e 5", "a\u000Bb\fc\rd", "a\u00a0b c"})
+            assertArrayEquals(line.split("\\s+"), Parser.tokenize(line), "'" + line + "'");
+        assertArrayEquals(new String[]{""}, Parser.tokenize("   "));
+    }
+
     private static OSQP.Data read(String text) throws IOException {
         Path file = Files.createTempFile("josqp", ".qps");
         try {
@@ -95,7 +103,8 @@ public class AssemblyAndUpdateTest {
     @Test
     public void rowNamedLikeABoundRowStaysAConstraint() throws IOException {
         // The bound row of x used to be registered under the name "x_bnd" and replaced this row.
-        OSQP.Data d = read("NAME T\nROWS\n N  obj\n G  x_bnd\nCOLUMNS\n    x  obj  1  x_bnd  2\n"
+        // The whitespace-only line used to fail with an ArrayIndexOutOfBoundsException.
+        OSQP.Data d = read("NAME T\nROWS\n N  obj\n G  x_bnd\nCOLUMNS\n    x  obj  1  x_bnd  2\n   \n"
                 + "RHS\n    RHS  x_bnd  6\nBOUNDS\n UP BND  x  10\nENDATA\n");
         assertEquals(2, d.getM());
         assertArrayEquals(new int[]{0, 1}, d.A.Ai);

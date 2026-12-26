@@ -15,6 +15,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 - Convert unordered triplets to CSC in `O(nz log nz)` instead of quadratic time per column.
 - `CSCMatrix.toString()` prints matrices above 10,000 cells as a bounded list of entries.
 - Scale matrices and compute row and column norms in fewer passes; results are bit-identical.
+- Read MPS/QPS files without regular expressions.
 
 ### Added
 
@@ -24,6 +25,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 
 ### Fixed
 
+- Whitespace-only lines in MPS/QPS files are skipped instead of raising an exception.
 - A QPS row named `<column>_bnd` no longer collides with that column's bound row.
 - Pin the Central release job to Maven 3.9.16. Maven 3.10 creates local repository
   metadata in the staging directory that Central plugin 0.11.0 does not remove,

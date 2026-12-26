@@ -321,6 +321,30 @@ public class Parser {
 		}
 	}
 
+	/**
+	 * Splits at whitespace like {@code line.split("\\s+")} without a regular expression. An indented
+	 * line yields an empty first token, which is how data lines differ from section headers; a blank
+	 * line yields just that token.
+	 */
+	static String[] tokenize(String line) {
+		int length = line.length(), count = 0, pos = 0;
+		String[] tokens = new String[8];
+		if (length == 0 || isSpace(line.charAt(0))) tokens[count++] = "";
+		while (true) {
+			while (pos < length && isSpace(line.charAt(pos))) pos++;
+			if (pos == length) return Arrays.copyOf(tokens, count);
+			int start = pos;
+			while (pos < length && !isSpace(line.charAt(pos))) pos++;
+			if (count == tokens.length) tokens = Arrays.copyOf(tokens, 2 * count);
+			tokens[count++] = line.substring(start, pos);
+		}
+	}
+
+	/** The characters matched by the regular expression {@code \\s}. */
+	private static boolean isSpace(char c) {
+		return c == ' ' || (c >= '\t' && c <= '\r');
+	}
+
 	private static String removeSpecialChars(String input) {
 		// MPS names are identifiers, not regular expressions. Keep them distinct.
 		return input;
@@ -428,7 +452,7 @@ public class Parser {
 			Section currentSection = Section.HEAD;
 			String line;
 			while((line = br.readLine()) != null) {
-				String[] tokens = line.split("\\s+");
+				String[] tokens = tokenize(line);
 				if (tokens.length > 1 || !tokens[0].isEmpty())
 					try {
 						if (tokens[0].isEmpty()) {
@@ -436,7 +460,7 @@ public class Parser {
 								continue;
 							switch(currentSection) {
 								case ROWS:
-									if (objname==null && tokens[1].matches("N"))
+									if (objname==null && tokens[1].equals("N"))
 										objname = removeSpecialChars(tokens[2]);
 									else
 										parseRow(shape, rows, l, u, rowSense, tokens);
@@ -458,7 +482,7 @@ public class Parser {
 									objname = tokens[1];
 									break;
 								case SENSE:
-									maximize = tokens[1].matches("MAX") || tokens[1].matches("MAXIMIZE");
+									maximize = tokens[1].equals("MAX") || tokens[1].equals("MAXIMIZE");
 									break;
 								case QUADOBJ:
 									parseQuadObj(cols, Prcv, tokens);
