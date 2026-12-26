@@ -972,11 +972,6 @@ public class Model {
 
         final CSCMatrix P = _P.build(_maximize);
         final CSCMatrix A = _A.build(false);
-        // Remember the matrices the solver was built from. Their pattern is what an in-place value
-        // update may rely on; a changed pattern requires a fresh symbolic factorisation.
-        _solverP = P;
-        _solverA = A;
-
         _data = OSQP.Data.takeOwnership(_nCols,
                 _nRows,
                 P,
@@ -989,6 +984,11 @@ public class Model {
                 _maximize ? -_offset : _offset
         );
         _solver = new OSQP(_data, _param, true);
+        // Remember the matrices the solver was built from. Their pattern is what an in-place value
+        // update may rely on; a changed pattern requires a fresh symbolic factorisation. Assigned
+        // only now: if construction throws, the previous solver must keep its own pattern.
+        _solverP = P;
+        _solverA = A;
         _configured = _param.copy();
         _solverMaximize = _maximize;
     }

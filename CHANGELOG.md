@@ -25,6 +25,8 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 
 ### Fixed
 
+- A `Model` whose rebuild failed, for example on a non-convex term, can be corrected and
+  solved again. The new matrix pattern was recorded although the old solver was still in use.
 - Whitespace-only lines in MPS/QPS files are skipped instead of raising an exception.
 - A QPS row named `<column>_bnd` no longer collides with that column's bound row.
 - Pin the Central release job to Maven 3.9.16. Maven 3.10 creates local repository

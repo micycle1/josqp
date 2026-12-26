@@ -118,4 +118,36 @@ public class AssemblyAndUpdateTest {
         assertThrows(IllegalArgumentException.class, () -> read("NAME T\nROWS\n N  obj\n G  c\n"
                 + "COLUMNS\n    x  obj  1  c  2\nBOUNDS\n UP BND  y  10\nENDATA\n"));
     }
+
+    private static OSQP.Settings tight() {
+        OSQP.Settings settings = new OSQP.Settings();
+        settings.eps_abs = 1e-9;
+        settings.eps_rel = 1e-9;
+        return settings;
+    }
+
+    /** min x^2 + y^2 - 2x - 4y subject to x + y <= 2, 0 <= x, y <= 5; solution (0.5, 1.5). */
+    private static Model solvedModel() {
+        Model model = new Model();
+        model.addVariables(2, null, new double[]{5, 5});
+        model.setQuadraticCost(new int[]{0, 1}, new int[]{0, 1}, new double[]{1, 1});
+        model.setLinearCost(new int[]{0, 1}, new double[]{-2, -4});
+        int row = model.addCtr(Model.Constraint.Type.LEQ, 2);
+        model.setLhs(row, 0, 1);
+        model.setLhs(row, 1, 1);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertEquals(0.5, model.getSolution(0), 1e-6);
+        return model;
+    }
+
+    @Test
+    public void failedRebuildCanBeCorrected() {
+        Model model = solvedModel();
+        model.setQbj(0, 1, 10); // new nonzero and indefinite: the rebuild fails
+        assertThrows(IllegalStateException.class, () -> model.solve(tight()));
+        model.setQbj(0, 1, 0);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertEquals(0.5, model.getSolution(0), 1e-6);
+        assertEquals(1.5, model.getSolution(1), 1e-6);
+    }
 }
