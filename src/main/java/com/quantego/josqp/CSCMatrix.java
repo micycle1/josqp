@@ -304,7 +304,17 @@ public class CSCMatrix {
 		  return M_triu;
 		}
 	
+	/** Above this many cells {@link #toString()} lists stored entries instead of a dense grid. */
+	private static final int DENSE_PRINT_CELLS = 10_000;
+	private static final int MAX_PRINTED_ENTRIES = 100;
+
+	/**
+	 * Small matrices are printed as dense rows. Larger ones are summarized with their first stored
+	 * entries, because a dense copy of a sparse matrix can exceed the heap.
+	 */
+	@Override
 	public String toString() {
+		if (Ax == null || (long) m * n > DENSE_PRINT_CELLS) return sparseString();
 		double[][] mat = new double[m][n];
 		for (int j = 0; j < this.n; j++) {
 		    for (int p = Ap[j]; p < Ap[j + 1]; p++) {
@@ -315,6 +325,22 @@ public class CSCMatrix {
 		StringBuilder sb = new StringBuilder();
 		for (int i=0;i<m;i++)
 			sb.append(Arrays.toString(mat[i])).append("\n");
+		return sb.toString();
+	}
+
+	private String sparseString() {
+		int nnz = Ap[n];
+		StringBuilder sb = new StringBuilder();
+		sb.append("CSCMatrix ").append(m).append(" x ").append(n).append(", nnz=").append(nnz).append("\n");
+		int printed = 0;
+		for (int j = 0; j < n && printed < MAX_PRINTED_ENTRIES; j++) {
+			for (int p = Ap[j]; p < Ap[j + 1] && printed < MAX_PRINTED_ENTRIES; p++, printed++) {
+				sb.append("(").append(Ai[p]).append(", ").append(j).append(")");
+				if (Ax != null) sb.append(" = ").append(Ax[p]);
+				sb.append("\n");
+			}
+		}
+		if (printed < nnz) sb.append("... ").append(nnz - printed).append(" more entries\n");
 		return sb.toString();
 	}
 }

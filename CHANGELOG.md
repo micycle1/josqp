@@ -13,6 +13,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 ### Changed
 
 - Convert unordered triplets to CSC in `O(nz log nz)` instead of quadratic time per column.
+- `CSCMatrix.toString()` prints matrices above 10,000 cells as a bounded list of entries.
 
 ### Added
 

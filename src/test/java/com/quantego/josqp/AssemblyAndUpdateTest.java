@@ -46,4 +46,16 @@ public class AssemblyAndUpdateTest {
                 () -> CSCMatrix.triplet_to_csc(nz, 1, nz, rows, new int[nz], new double[nz], null));
         for (int p = 0; p < nz; p++) assertEquals(p, c.Ai[p]);
     }
+
+    @Test
+    public void matrixToStringIsDenseOnlyWhenSmall() {
+        CSCMatrix small = new CSCMatrix(2, 2, 2, new int[]{0, 1, 2}, new int[]{0, 1}, new double[]{1, 2});
+        assertEquals("[1.0, 0.0]\n[0.0, 2.0]\n", small.toString());
+        int n = 1_000_000;
+        int[] starts = new int[n + 1], indices = new int[n];
+        for (int i = 0; i < n; i++) { starts[i + 1] = i + 1; indices[i] = i; }
+        String text = new CSCMatrix(n, n, n, starts, indices, new double[n]).toString();
+        assertTrue(text.startsWith("CSCMatrix 1000000 x 1000000, nnz=1000000\n(0, 0) = 0.0\n"));
+        assertTrue(text.endsWith("... 999900 more entries\n"));
+    }
 }
