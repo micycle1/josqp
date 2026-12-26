@@ -58,4 +58,24 @@ public class AssemblyAndUpdateTest {
         assertTrue(text.startsWith("CSCMatrix 1000000 x 1000000, nnz=1000000\n(0, 0) = 0.0\n"));
         assertTrue(text.endsWith("... 999900 more entries\n"));
     }
+
+    @Test
+    public void fusedScalingMatchesSeparatePassesExactly() {
+        Random random = new Random(5);
+        CSCMatrixBuilder builder = new CSCMatrixBuilder();
+        for (int k = 0; k < 400; k++) builder.set(random.nextInt(30), random.nextInt(20), random.nextGaussian());
+        builder.set(29, 19, 1);
+        CSCMatrix separate = builder.build(false), fused = builder.build(false);
+        double[] left = random.doubles(30).toArray(), right = random.doubles(20).toArray();
+        double[] rows = new double[30], cols = new double[20], fusedRows = new double[30], fusedCols = new double[20];
+        LinAlg.mat_premult_diag(separate, left);
+        LinAlg.mat_postmult_diag(separate, right);
+        LinAlg.mat_inf_norm_rows(separate, rows);
+        LinAlg.mat_inf_norm_cols(separate, cols);
+        LinAlg.mat_scale_diag(fused, left, right);
+        LinAlg.mat_inf_norm_rows_cols(fused, fusedRows, fusedCols);
+        assertArrayEquals(separate.Ax, fused.Ax);
+        assertArrayEquals(rows, fusedRows);
+        assertArrayEquals(cols, fusedCols);
+    }
 }

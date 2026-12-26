@@ -48,13 +48,9 @@ class Scaling {
 	  //  [ P ]
 	  //  [ A ]
 	  LinAlg.mat_inf_norm_cols_sym_triu(P, D);
-	  LinAlg.mat_inf_norm_cols(A, D_temp_A);
+	  //  and the second half [ A' ; 0 ], from the same pass over A
+	  LinAlg.mat_inf_norm_rows_cols(A, E, D_temp_A);
 	  LinAlg.vec_ew_max_vec(D, D_temp_A, D, n);
-
-	  // Second half
-	  //  [ A']
-	  //  [ 0 ]
-	  LinAlg.mat_inf_norm_rows(A, E);
 	}
 
 	public static void scale_data(OSQP.Workspace work) {
@@ -117,13 +113,10 @@ class Scaling {
 
 	    // Equilibrate matrices P and A and vector q
 	    // P <- DPD
-	    
-	    LinAlg.mat_premult_diag(work.data.P, work.D_temp);
-	    LinAlg.mat_postmult_diag(work.data.P, work.D_temp);
+	    LinAlg.mat_scale_diag(work.data.P, work.D_temp, work.D_temp);
 
 	    // A <- EAD
-	    LinAlg.mat_premult_diag(work.data.A, work.E_temp);
-	    LinAlg.mat_postmult_diag(work.data.A, work.D_temp);
+	    LinAlg.mat_scale_diag(work.data.A, work.E_temp, work.D_temp);
 
 	    // q <- Dq
 	    LinAlg.vec_ew_prod(work.D_temp, work.data.q, work.data.q, n);
@@ -183,14 +176,12 @@ class Scaling {
 	public static void unscale_data(OSQP.Workspace work) {
 	  // Unscale cost
 		LinAlg.mat_mult_scalar(work.data.P, work.scaling.cinv);
-		LinAlg.mat_premult_diag(work.data.P, work.scaling.Dinv);
-		LinAlg.mat_postmult_diag(work.data.P, work.scaling.Dinv);
+		LinAlg.mat_scale_diag(work.data.P, work.scaling.Dinv, work.scaling.Dinv);
 		LinAlg.vec_mult_scalar(work.data.q, work.scaling.cinv, work.data.n);
 		LinAlg.vec_ew_prod(work.scaling.Dinv, work.data.q, work.data.q, work.data.n);
 
 	  // Unscale constraints
-		LinAlg.mat_premult_diag(work.data.A, work.scaling.Einv);
-		LinAlg.mat_postmult_diag(work.data.A, work.scaling.Dinv);
+		LinAlg.mat_scale_diag(work.data.A, work.scaling.Einv, work.scaling.Dinv);
 		LinAlg.vec_ew_prod(work.scaling.Einv, work.data.l, work.data.l, work.data.m);
 		LinAlg.vec_ew_prod(work.scaling.Einv, work.data.u, work.data.u, work.data.m);
 

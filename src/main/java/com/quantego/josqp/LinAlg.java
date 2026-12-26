@@ -129,6 +129,16 @@ class LinAlg {
         NumericKernels.INSTANCE.mat_postmult_diag(A, d);
     }
 
+    /** A = diag(left) * A * diag(right) in one pass, in the same rounding order as pre- then postmultiplying. */
+    public static void mat_scale_diag(CSCMatrix A, double[] left, double[] right) {
+        for (int j = 0; j < A.n; j++) {
+            final double r = right[j];
+            for (int i = A.Ap[j]; i < A.Ap[j + 1]; i++) {
+                A.Ax[i] = A.Ax[i] * left[A.Ai[i]] * r;
+            }
+        }
+    }
+
     public static void mat_vec(CSCMatrix A, double[] x, double[] y, int startx, int starty, int plus_eq) {
         //TODO: Check m,n
         if (plus_eq==0) {
@@ -236,6 +246,23 @@ class LinAlg {
                 int i    = M.Ai[ptr];
                 E[i] = Math.max(Math.abs(M.Ax[ptr]), E[i]);
             }
+        }
+    }
+
+    /** Row and column infinity norms in one pass. */
+    public static void mat_inf_norm_rows_cols(CSCMatrix M, double[] rows, double[] cols) {
+        for (int i = 0; i < M.m; i++) {
+            rows[i] = 0;
+        }
+        for (int j = 0; j < M.n; j++) {
+            double max = 0;
+            for (int ptr = M.Ap[j]; ptr < M.Ap[j + 1]; ptr++) {
+                int i = M.Ai[ptr];
+                double abs_x = Math.abs(M.Ax[ptr]);
+                max = Math.max(abs_x, max);
+                rows[i] = Math.max(abs_x, rows[i]);
+            }
+            cols[j] = max;
         }
     }
 
