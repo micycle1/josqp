@@ -255,14 +255,16 @@ public class Parser {
 		}
 	}
 
-	private static void parseBnd(Map<String, Integer> cols, Map<String, Integer> rows, List<Double> l, List<Double> u, String[] tokens) {
+	private static void parseBnd(Map<String, Integer> cols, IntList boundRows, List<Double> l, List<Double> u, String[] tokens) {
 		boolean hasValue = tokens[1].equals("LO") || tokens[1].equals("UP") || tokens[1].equals("FX");
 		int unnamedLength = hasValue ? 4 : 3;
 		if (tokens.length != unnamedLength && tokens.length != unnamedLength + 1)
 			throw new IllegalArgumentException("Invalid BOUNDS entry: " + Arrays.toString(tokens));
 		int placeColName = tokens.length == unnamedLength ? 2 : 3;
 		String colName = removeSpecialChars(tokens[placeColName]);
-		int rowIndex = rows.get(colName + "_bnd");
+		Integer col = cols.get(colName);
+		if (col == null) throw new IllegalArgumentException("Unknown BOUNDS column: " + colName);
+		int rowIndex = boundRows.get(col);
 		double bnd;
 		switch(tokens[1]) {
 			case "LO":
@@ -294,17 +296,16 @@ public class Parser {
 	}
 
 	private static void parseCol(int[] shape, Map<String, Integer> rows, Map<String, Integer> cols,
-								 RcvMat Arcv, List<Double> l, List<Double> u, List<Double> q,
+								 RcvMat Arcv, IntList boundRows, List<Double> l, List<Double> u, List<Double> q,
 								 String objName, String[] tokens, double sign) {
 		String colName = removeSpecialChars(tokens[1]);
 		int colN, rowN;
 		if (!cols.containsKey(colName)) {
 			colN = shape[1]++;
 			rowN = shape[0]++;
-			String rowName = colName + "_bnd";
 			cols.put(colName, colN);
 			q.add(0.0);
-			rows.put(rowName, rowN);
+			boundRows.add(rowN);
 			Arcv.addEntry(rowN, colN, 1.0);
 			l.add(rowN, 0.0);
 			u.add(rowN, OSQP.OSQP_INFTY);
@@ -421,6 +422,7 @@ public class Parser {
 		List<Double>  l          = new ArrayList<>();
 		List<Double>  q          = new ArrayList<>();
 		List<Integer> rowSense   = new ArrayList<>();
+		IntList       boundRows  = new IntList(); // bound row of each column
 		List<Double>  offset     = new ArrayList<>();
 		try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(filename)))) {
 			Section currentSection = Section.HEAD;
@@ -440,7 +442,7 @@ public class Parser {
 										parseRow(shape, rows, l, u, rowSense, tokens);
 									break;
 								case COLUMNS:
-									parseCol(shape, rows, cols, Arcv, l, u, q, objname, tokens, maximize?-1.:1.);
+									parseCol(shape, rows, cols, Arcv, boundRows, l, u, q, objname, tokens, maximize?-1.:1.);
 									break;
 								case RHS:
 									parseRhs(rows, rowSense, l, u, objname, offset, tokens);
@@ -450,7 +452,7 @@ public class Parser {
 									if (rangeSet.equals(tokens[1])) parseRanges(rows, rowSense, l, u, tokens);
 									break;
 								case BOUNDS:
-									parseBnd(cols, rows, l, u, tokens);
+									parseBnd(cols, boundRows, l, u, tokens);
 									break;
 								case OBJ:
 									objname = tokens[1];
@@ -519,7 +521,7 @@ public class Parser {
 		}
 		Utils.toDoubleArray(q);
 		OSQP.LOG.info(String.format("Read MPS in %.2fsec.",(System.currentTimeMillis()-tme)/1000.));
-		Acsc = CSCMatrix.triplet_to_csc(rows.size(), cols.size(), Arcv.nnz, Arcv.rows, Arcv.cols, Arcv.vals, null);
+		Acsc = CSCMatrix.triplet_to_csc(shape[0], cols.size(), Arcv.nnz, Arcv.rows, Arcv.cols, Arcv.vals, null);
 		Pcsc = CSCMatrix.triplet_to_csc(cols.size(), cols.size(), Prcv.nnz, Prcv.rows, Prcv.cols, Prcv.vals, null);
 		if (offset.size() == 0)
 			offset.add(0.0);

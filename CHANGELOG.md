@@ -24,6 +24,7 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 
 ### Fixed
 
+- A QPS row named `<column>_bnd` no longer collides with that column's bound row.
 - Pin the Central release job to Maven 3.9.16. Maven 3.10 creates local repository
   metadata in the staging directory that Central plugin 0.11.0 does not remove,
   causing a bundle validation failure despite the versioned POM being present.

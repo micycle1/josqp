@@ -2,6 +2,9 @@ package com.quantego.josqp;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Random;
 
@@ -77,5 +80,33 @@ public class AssemblyAndUpdateTest {
         assertArrayEquals(separate.Ax, fused.Ax);
         assertArrayEquals(rows, fusedRows);
         assertArrayEquals(cols, fusedCols);
+    }
+
+    private static OSQP.Data read(String text) throws IOException {
+        Path file = Files.createTempFile("josqp", ".qps");
+        try {
+            Files.write(file, text.getBytes("UTF-8"));
+            return Parser.readQmps(file.toString()).getData();
+        } finally {
+            Files.delete(file);
+        }
+    }
+
+    @Test
+    public void rowNamedLikeABoundRowStaysAConstraint() throws IOException {
+        // The bound row of x used to be registered under the name "x_bnd" and replaced this row.
+        OSQP.Data d = read("NAME T\nROWS\n N  obj\n G  x_bnd\nCOLUMNS\n    x  obj  1  x_bnd  2\n"
+                + "RHS\n    RHS  x_bnd  6\nBOUNDS\n UP BND  x  10\nENDATA\n");
+        assertEquals(2, d.getM());
+        assertArrayEquals(new int[]{0, 1}, d.A.Ai);
+        assertArrayEquals(new double[]{2, 1}, d.A.Ax);
+        assertArrayEquals(new double[]{6, 0}, d.l);
+        assertEquals(10, d.u[1]);
+    }
+
+    @Test
+    public void unknownBoundColumnIsReported() {
+        assertThrows(IllegalArgumentException.class, () -> read("NAME T\nROWS\n N  obj\n G  c\n"
+                + "COLUMNS\n    x  obj  1  c  2\nBOUNDS\n UP BND  y  10\nENDATA\n"));
     }
 }
