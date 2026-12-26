@@ -5,9 +5,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
-import java.util.LinkedList;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class Utils {
 
@@ -36,7 +35,7 @@ public class Utils {
     }
     
     public static double[] readDoubleColumn(String filename, String separator, int rowskip, int colindex) {
-		List<Double> list = new LinkedList<>();
+		List<Double> list = new ArrayList<>();
 		try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(filename)))) {
 			int k=0;
 			while (k++<rowskip)
@@ -62,7 +61,7 @@ public class Utils {
 	}
     
     public static int[] readIntColumn(String filename, String separator, int rowskip, int colindex) {
-		List<Integer> list = new LinkedList<>();
+		List<Integer> list = new ArrayList<>();
 		try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(filename)))) {
 			int k=0;
 			while (k++<rowskip)
