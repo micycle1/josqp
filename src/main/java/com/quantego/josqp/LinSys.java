@@ -260,42 +260,35 @@ class LinSys  {
 	}
 
 	public void solve(double[] b) {
-		int j;
+	    if (polish) {
+	        LDLSolve(b, b, P, bp);
+	        return;
+	    }
 
-		LDLSolve(this.sol, b, this.P, this.bp);
-
-		for (j = 0; j < this.n; j++) {
-			b[j] = this.sol[j];
-		}
-
-		for (j = 0; j < this.m; j++) {
-			b[j + this.n] += this.rho_inv_vec[j] * this.sol[j + this.n];
-		}
-//	    }
+	    solve(sol, b);
 	}
 
-
 	public void solve(double[] sol, double[] b) {
-	    int j;
-
-//	    if (this.polish) {
-//	        /* stores solution to the KKT system in b */
-//	        LDLSolve(b, b, this.P, this.bp);
-//	    } else {
-	        /* stores solution to the KKT system in s.sol */
-	        LDLSolve(sol, b, this.P, this.bp);
-
-	        /* copy x_tilde from s.sol */
-	        for (j = 0 ; j < this.n ; j++) {
-	            b[j] = sol[j];
+	    if (polish) {
+	        LDLSolve(sol, b, P, bp);
+	        if (sol != b) {
+	            System.arraycopy(sol, 0, b, 0, n + m);
 	        }
+	        return;
+	    }
 
-	        /* compute z_tilde from b and s.sol */
-	        for (j = 0 ; j < this.m ; j++) {
-	            b[j + this.n] += this.rho_inv_vec[j] * sol[j + this.n];
-	        }
-//	    }
+	    if (sol == b) {
+	        throw new IllegalArgumentException(
+	            "ADMM solve requires distinct solution and RHS buffers");
+	    }
 
+	    LDLSolve(sol, b, P, bp);
+
+	    System.arraycopy(sol, 0, b, 0, n);
+
+	    for (int j = 0; j < m; j++) {
+	        b[n + j] += rho_inv_vec[j] * sol[n + j];
+	    }
 	}
 
 
