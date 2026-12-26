@@ -119,15 +119,12 @@ class NumericKernels {
     public void update_x(OSQP.Workspace work) {
         int i;
 
-        // update x
+        // update x and delta_x in one pass
         for (i = 0; i < work.data.n; i++) {
-            work.x[i] = work.settings.alpha * work.xz_tilde[i] +
+            double x = work.settings.alpha * work.xz_tilde[i] +
             (1.0 - work.settings.alpha) * work.x_prev[i];
-        }
-
-        // update delta_x
-        for (i = 0; i < work.data.n; i++) {
-            work.delta_x[i] = work.x[i] - work.x_prev[i];
+            work.x[i] = x;
+            work.delta_x[i] = x - work.x_prev[i];
         }
     }
 
