@@ -141,6 +141,30 @@ public class AssemblyAndUpdateTest {
     }
 
     @Test
+    public void rewritingUnchangedValuesSchedulesNoUpdate() {
+        Model model = solvedModel();
+        OSQP solver = model._solver;
+        model.setQbj(0, 0, 1);
+        model.setQuadraticCost(new int[]{1}, new int[]{1}, new double[]{1});
+        model.setObj(0, -2);
+        model.setLinearCost(new int[]{1}, new double[]{-4});
+        model.setLhs(2, 0, 1);
+        model.setLb(0, 0);
+        model.setUb(0, 5);
+        model.setConstraintBounds(2, -OSQP.OSQP_INFTY, 2);
+        assertFalse(model._newA || model._newP || model._newQ || model._newL || model._newU || model._newSense);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertSame(solver, model._solver);
+
+        model.setLhs(2, 0, 2); // 2x + y <= 2 -> (0.2, 1.6)
+        assertTrue(model._newA);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertEquals(0.2, model.getSolution(0), 1e-6);
+        assertEquals(1.6, model.getSolution(1), 1e-6);
+        assertSame(solver, model._solver);
+    }
+
+    @Test
     public void failedRebuildCanBeCorrected() {
         Model model = solvedModel();
         model.setQbj(0, 1, 10); // new nonzero and indefinite: the rebuild fails

@@ -62,6 +62,12 @@ public class CSCMatrixBuilder {
      * @param value real value
      */
     public CSCMatrixBuilder set(int row, int col, double value) {
+        assign(row, col, value);
+        return this;
+    }
+
+    /** Same as {@link #set}, but returns false when an assembled entry already holds the value. */
+    boolean assign(int row, int col, double value) {
         if (row < 0 || col < 0 || row == Integer.MAX_VALUE || col == Integer.MAX_VALUE)
             throw new IllegalArgumentException("Invalid index in set(" + row + "," + col + ")");
         if (!Double.isFinite(value))
@@ -71,15 +77,16 @@ public class CSCMatrixBuilder {
         if (_starts != null && col < _starts.length - 1) {
             int position = Arrays.binarySearch(_indices, _starts[col], _starts[col + 1], row);
             if (position >= 0) {
+                if (_value[position] == value) return false;
                 _value[position] = value;
                 _elements[position] = _builtNegate ? -value : value;
-                return this;
+                return true;
             }
         }
         if (_entries > 0 && _row[_entries - 1] == row && _col[_entries - 1] == col) {
             _value[_entries - 1] = value;
             _hasUpdate = true;
-            return this;
+            return true;
         }
         if (row >= _numRows)
             _numRows = row + 1;
@@ -92,7 +99,7 @@ public class CSCMatrixBuilder {
         _value[_entries] = value;
         _entries++;
         _hasUpdate = true;
-        return this;
+        return true;
     }
 
     /**

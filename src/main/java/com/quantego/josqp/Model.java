@@ -723,8 +723,7 @@ public class Model {
     public void setLhs(int ctr, int var, double value) {
         if (ctr < 0 || ctr>=_nRows) throw new IllegalArgumentException(String.format("Constraint %d is unknown.",ctr));
         if (var < 0 || var>=_nCols) throw new IllegalArgumentException(String.format("Variable %d is unknown.",var));
-        _A.set(ctr,var,value);
-        _newA = true;
+        if (_A.assign(ctr,var,value)) _newA = true;
     }
 
     /**
@@ -735,6 +734,7 @@ public class Model {
     public void setObj(int var, double value) {
         requireFinite(value);
         if (var < 0 || var >= _nCols) throw new IllegalArgumentException(String.format("Variable %d is unknown.",var));
+        if (_q.get(var) == value) return;
         _q.set(var,value);
         _newQ = true;
     }
@@ -755,11 +755,10 @@ public class Model {
         if (var2 < 0 || var2 >= _nCols) throw new IllegalArgumentException(String.format("Variable %d is unknown.",var2));
         if (var1 == var2) {
             requireFinite(2 * value);
-            _P.set(var1, var2, 2 * value);
+            if (_P.assign(var1, var2, 2 * value)) _newP = true;
         } else {
-            _P.set(Math.min(var1, var2), Math.max(var1, var2), value);
+            if (_P.assign(Math.min(var1, var2), Math.max(var1, var2), value)) _newP = true;
         }
-        _newP = true;
     }
 
     /**
@@ -771,6 +770,7 @@ public class Model {
         if (Double.isNaN(value) || value == Double.NEGATIVE_INFINITY) throw new IllegalArgumentException("Invalid upper bound.");
         if (var < 0 || var >= _nCols) throw new IllegalArgumentException(String.format("Variable %d is unknown.",var));
         if (value>OSQP.OSQP_INFTY) value=OSQP.OSQP_INFTY;
+        if (_ub.get(_cr.get(var)) == value) return;
         _ub.set(_cr.get(var), value);
         _newU = true;
     }
@@ -784,6 +784,7 @@ public class Model {
         if (Double.isNaN(value) || value == Double.POSITIVE_INFINITY) throw new IllegalArgumentException("Invalid lower bound.");
         if (var < 0 || var >= _nCols) throw new IllegalArgumentException(String.format("Variable %d is unknown.",var));
         if (value<-OSQP.OSQP_INFTY) value=-OSQP.OSQP_INFTY;
+        if (_lb.get(_cr.get(var)) == value) return;
         _lb.set(_cr.get(var), value);
         _newL = true;
     }
@@ -850,9 +851,10 @@ public class Model {
     public void setLinearCost(int[] indices, double[] coefficients) {
         checkBulkArguments(indices, coefficients);
         for (int k = 0; k < indices.length; k++) {
+            if (_q.get(indices[k]) == coefficients[k]) continue;
             _q.set(indices[k], coefficients[k]);
+            _newQ = true;
         }
-        _newQ = true;
     }
 
     /**
@@ -877,12 +879,11 @@ public class Model {
         }
         for (int k = 0; k < rows.length; k++) {
             if (rows[k] == cols[k]) {
-                _P.set(rows[k], cols[k], 2 * values[k]);
+                if (_P.assign(rows[k], cols[k], 2 * values[k])) _newP = true;
             } else {
-                _P.set(Math.min(rows[k], cols[k]), Math.max(rows[k], cols[k]), values[k]);
+                if (_P.assign(Math.min(rows[k], cols[k]), Math.max(rows[k], cols[k]), values[k])) _newP = true;
             }
         }
-        _newP = true;
     }
 
     /**
@@ -923,6 +924,7 @@ public class Model {
         if (Double.isNaN(lower) || Double.isNaN(upper) || lower > upper
                 || lower == Double.POSITIVE_INFINITY || upper == Double.NEGATIVE_INFINITY)
             throw new IllegalArgumentException("Lower bound must not exceed the upper bound.");
+        if (_lb.get(ctr) == lower && _ub.get(ctr) == upper) return;
         _lb.set(ctr, lower);
         _ub.set(ctr, upper);
         _newL = true; _newU = true;

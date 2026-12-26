@@ -16,6 +16,8 @@ published predecessor is `com.quantego:josqp:0.6.5`.
 - `CSCMatrix.toString()` prints matrices above 10,000 cells as a bounded list of entries.
 - Scale matrices and compute row and column norms in fewer passes; results are bit-identical.
 - Read MPS/QPS files without regular expressions or boxed bound and cost vectors.
+- `Model` setters ignore assignments of the value already stored, so rewriting unchanged
+  coefficients no longer rescales and refactorizes.
 
 ### Added
 
