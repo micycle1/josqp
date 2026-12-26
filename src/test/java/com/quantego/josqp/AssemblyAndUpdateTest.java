@@ -176,4 +176,18 @@ public class AssemblyAndUpdateTest {
         assertEquals(0.5, model.getSolution(0), 1e-6);
         assertEquals(1.5, model.getSolution(1), 1e-6);
     }
+
+    @Test
+    public void setRhsOnABoundRowAlsoPublishesTheResetUpperBound() {
+        // setRhs on a >= row resets its upper bound, so both vectors have to reach the solver.
+        Model model = new Model();
+        model.addVariables(1, null, new double[]{5});
+        model.setQbj(0, 0, 1);
+        model.setObj(0, -20);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertEquals(5, model.getSolution(0), 1e-6);
+        model.setRhs(0, 1);
+        assertEquals(OSQP.Status.SOLVED, model.solve(tight()));
+        assertEquals(10, model.getSolution(0), 1e-6);
+    }
 }
