@@ -262,7 +262,8 @@ public class Model {
 
             @Override
             public int hashCode() {
-                return Objects.hash(x1, x2);
+                // Spread x1 over the whole int range: 31*x1+x2 would collide for dense objectives.
+                return x1._x * 0x9E3779B9 + x2._x;
             }
         }
 
